@@ -2,7 +2,7 @@
 <html lang="th"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>ระบบจัดการทรัพยากรบุคคล (HRIS)</title>
 <script>
-window.onerror=function(m,src,l,c){var d=document.getElementById('jserr');if(!d){d=document.createElement('div');d.id='jserr';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#FE696E;color:#fff;padding:10px 14px;border-radius:12px;font:13px/1.4 monospace;white-space:pre-wrap';(document.body||document.documentElement).appendChild(d)}var x='';try{var ss=document.getElementsByTagName('script'),L=ss[ss.length-1].text.split('\n');if(/Syntax/.test(m))for(var k=Math.max(0,l-5);k<=l;k++)if(L[k]&&L[k].length>=c)x+=' >> '+L[k].substr(Math.max(0,c-30),70)}catch(e){}d.textContent+='JS Error: '+m+' (line '+l+':'+c+')'+x+'\n'};
+window.onerror=function(m,src,l,c){var d=document.getElementById('jserr');if(!d){d=document.createElement('div');d.id='jserr';d.style.cssText='position:fixed;left:8px;right:8px;bottom:8px;z-index:99999;background:#FE696E;color:#fff;padding:10px 14px;border-radius:12px;font:13px/1.4 monospace;white-space:pre-wrap';(document.body||document.documentElement).appendChild(d)}var x='';try{if(/Syntax/.test(m)){var ss=document.getElementsByTagName('script'),sc=null,H=document.documentElement.outerHTML;for(var i=0;i<ss.length;i++)if(ss[i].text.length>5000)sc=ss[i];if(sc){var L=sc.text.split('\n'),ix=H.indexOf(sc.text.slice(0,200)),off=ix<0?0:H.slice(0,ix).split('\n').length,k=l-1-off;for(var j=Math.max(0,k-1);j<=k+1&&j<L.length;j++)x+='\n'+(j==k?'>> ':'   ')+(off+j+1)+': '+L[j].substr(Math.max(0,(j==k?c:1)-40),90)}}}catch(e){}d.textContent+='JS Error: '+m+' (line '+l+':'+c+')'+x+'\n'};
 document.addEventListener('submit',function(e){e.preventDefault()},true);
 document.addEventListener('click',function(e){var a=e.target.closest&&e.target.closest('a[href="#"]');if(a)e.preventDefault()},true);
 </script>
@@ -181,7 +181,7 @@ details>summary{cursor:pointer;list-style:none}details[open] .ch{transform:rotat
 </div>
 
 <script>
-const https://script.google.com/macros/s/AKfycbyVD3RKoHOvvdQVAHAgdNBzaveLxZWmjvAid8KVOnH-fiX3wha4aVnTaVBDDrAFMUsv_A/exec';
+const API='https://script.google.com/macros/s/AKfycbyVD3RKoHOvvdQVAHAgdNBzaveLxZWmjvAid8KVOnH-fiX3wha4aVnTaVBDDrAFMUsv_A/exec';
 let TOKEN='',PRE=null,TN={},SX=0;
 const DEPTS=['HR-IT','บัญชี','สิทธิประโยชน์-การเงิน','OPD','IPD','เภสัชกรรม','ห้องปฏิบัติการทางการแพทย์','X-Ray','OR-LR','แม่บ้าน','ซักฟอก','หน่วยจ่ายกลาง','โภชนาการ','ศูนย์เปล-ยานยนต์','ช่าง','เวชระเบียน','ส่งเสริมสุขภาพ'];
 const TH=['มกราคม','กุมภาพันธ์','มีนาคม','เมษายน','พฤษภาคม','มิถุนายน','กรกฎาคม','สิงหาคม','กันยายน','ตุลาคม','พฤศจิกายน','ธันวาคม'];
@@ -239,7 +239,7 @@ const NAVG={admin:[['ภาพรวม',['dashboard']],['บุคลากร'
  emp:[['ข้อมูลของฉัน',['profile','licenses']],['การอบรม',['enroll','training']],['คำขอและแบบสำรวจ',['certreq','survey']]]};
 const GAS=()=>{try{return window.google&&google.script&&google.script.run?google.script.run:null}catch(e){return null}};
 const gas=(fn,arg)=>new Promise((ok,no)=>{const r=GAS().withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn]():r[fn](arg)});
-async function srv(fn,arg){let r;try{if(GAS())r=await gas(fn,arg);else{const j=await asJson(await fetch(API,{method:'POST',body:JSON.stringify({rpc:fn,arg:arg})}));if(!j.ok)throw Error(j.message);r=j.data}}
+async function srv(fn,arg){let r;try{if(GAS())r=await gas(fn,arg);else{const j=await asJson(await fetch(window.APIU||API,{method:'POST',body:JSON.stringify({rpc:fn,arg:arg})}));if(!j.ok)throw Error(j.message);r=j.data}}
  catch(e){const m=String(e&&e.message||e).replace(/^(Exception|Error|ScriptError): ?/,'');if(m.indexOf('SESSION')==0){if(TOKEN){TOKEN='';logout();modal('หมดเวลาการใช้งาน','กรุณาเข้าสู่ระบบใหม่','info',()=>{SX=0});SX=1}throw Error(m.replace(/^SESSION: ?/,''))}throw Error(m)}return r}
 async function load(){const r=await srv('apiList',TOKEN);if(!Array.isArray(r))throw Error('รูปแบบข้อมูลไม่ถูกต้อง');E=r}
 function modal(t,b,ty='info',cb){if(SX)return;const c={error:['fa-triangle-exclamation','#FE696E','#FFE3E4'],success:['fa-check','#2E7D32','#E8F5E9'],info:['fa-circle-info','#2A3C76','#DDE3F2']}[ty];
