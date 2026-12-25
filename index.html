@@ -362,6 +362,10 @@ const GAS=()=>{try{return window.google&&google.script&&google.script.run?google
 const gas=(fn,arg)=>new Promise((ok,no)=>{const r=GAS().withSuccessHandler(ok).withFailureHandler(no);arg===undefined?r[fn]():r[fn](arg)});
 async function srv(fn,arg){let r;try{if(GAS())r=await gas(fn,arg);else{const j=await asJson(await fetch(window.APIU||API,{method:'POST',body:JSON.stringify({rpc:fn,arg:arg})}));if(!j.ok)throw Error(j.message);r=j.data}}
  catch(e){const m=String(e&&e.message||e).replace(/^(Exception|Error|ScriptError): ?/,'');if(m.indexOf('SESSION')==0){if(TOKEN){TOKEN='';logout();modal('หมดเวลาการใช้งาน','กรุณาเข้าสู่ระบบใหม่','info',()=>{SX=0});SX=1}throw Error(m.replace(/^SESSION: ?/,''))}throw Error(m)}return r}
+let BOOT=null;
+function bootApply(b){IBTR=0;HLT=0;HCRL=0;HTR=0;BOOT=b&&typeof b=='object'?b:null;if(!BOOT)return;
+ if(BOOT.tr&&Array.isArray(BOOT.tr.courses)){TC=BOOT.tr.courses;TA=BOOT.tr.att||[];TN=BOOT.tr.counts||{};IBTR=1;HTR=2}
+ if(BOOT.cr&&Array.isArray(BOOT.cr.list)){CRL=BOOT.cr.list;HCRL=2}if(HTR==2&&HCRL==2)HLT=Date.now()}
 async function load(){const r=await srv('apiList',TOKEN);if(!Array.isArray(r))throw Error('รูปแบบข้อมูลไม่ถูกต้อง');E=r}
 function modal(t,b,ty='info',cb){if(SX)return;const c={error:['fa-triangle-exclamation','#FE696E','#FFE3E4'],success:['fa-check','#2E7D32','#E8F5E9'],info:['fa-circle-info','#2A3C76','#DDE3F2']}[ty];
  $('mi').innerHTML=`<div class="mx-auto w-16 h-16 rounded-full flex items-center justify-center text-3xl mb-3" style="background:${c[2]};color:${c[1]}"><i class="fa-solid ${c[0]}"></i></div>`;$('mt').textContent=t;$('mb').innerHTML=b;mcb=cb;$('mf').innerHTML='<button class="btn w-full justify-center" onclick="closeM()">ตกลง</button>';$('md').classList.remove('hidden')}
@@ -387,7 +391,7 @@ function navBadge(k,n){const t=document.querySelector('.nav[data-k='+k+']');if(!
 function drawer(o){$('side').classList.toggle('open',!!o);$('sov').classList.toggle('open',!!o)}
 function sideMini(v){const sd=$('side');const m=v==null?!sd.classList.contains('mini'):!!v;sd.classList.toggle('mini',m);$('tbcI').className='fa-solid '+(m?'fa-angles-right':'fa-angles-left');if(v==null){try{localStorage.setItem('sideMini',m?'1':'')}catch(e){}}}
 async function hrLogin(ev){ev.preventDefault();busy('กำลังเข้าสู่ระบบ...','<p class="text-center">กรุณารอสักครู่</p>');
- try{const r=await srv('apiLogin',{type:'admin',u:$('lu').value.trim(),pw:$('lp').value});TOKEN=r.token;role='admin';setUser('ผู้ดูแลระบบ HR','Administrator','HR');await load();hideM();$('lp').value='';start()}
+ try{const r=await srv('apiLogin',{type:'admin',u:$('lu').value.trim(),pw:$('lp').value,boot:1});TOKEN=r.token;role='admin';setUser('ผู้ดูแลระบบ HR','Administrator','HR');if(r.boot&&Array.isArray(r.boot.list))E=r.boot.list;else await load();bootApply(r.boot);hideM();$('lp').value='';start()}
  catch(e){TOKEN='';modal('เข้าสู่ระบบล้มเหลว',esc(e.message),'error')}}
 async function eNext(ev){ev.preventDefault();const b=ev.submitter||$('f-emp').querySelector('button');eid=$('li').value.trim().toUpperCase();b.disabled=true;busy('กำลังตรวจสอบรหัสพนักงาน...');
  try{const r=await srv('apiCheck',eid);hideM();$('f-emp').classList.add('hidden');
@@ -395,7 +399,7 @@ async function eNext(ev){ev.preventDefault();const b=ev.submitter||$('f-emp').qu
   else{$('s3').classList.remove('hidden');setTimeout(()=>$('pw2').focus(),50)}}
  catch(e){modal('ตรวจสอบรหัสไม่สำเร็จ',esc(e.message),'error')}b.disabled=false}
 async function eAuth(pwd,setup){busy('กำลังเข้าสู่ระบบ...','<p class="text-center">กรุณารอสักครู่</p>');
- try{const r=await srv('apiLogin',{type:'emp',id:eid,pw:pwd,setup:setup});TOKEN=r.token;const e=r.emp||{empId:eid};if(e.row){E=[e];PRE=null}else{E=[];PRE=e}cur=my();['pw1','pw2','pw3'].forEach(i=>$(i).value='');hideM();enter()}
+ try{const r=await srv('apiLogin',{type:'emp',id:eid,pw:pwd,setup:setup,boot:1});TOKEN=r.token;bootApply(r.boot);const e=r.emp||{empId:eid};if(e.row){E=[e];PRE=null}else{E=[];PRE=e}cur=my();['pw1','pw2','pw3'].forEach(i=>$(i).value='');hideM();enter()}
  catch(e){TOKEN='';modal('เข้าสู่ระบบล้มเหลว',esc(e.message),'error')}}
 function eLogin(){const v=$('pw1').value;if(!v)return $('pw1').focus();eAuth(v,false)}
 function eSetup(){const a=$('pw2').value;if(a.length<4)return modal('คำแนะนำ','กรุณาตั้งรหัสผ่านอย่างน้อย 4 ตัวอักษร');if(a!==$('pw3').value)return modal('ข้อผิดพลาด','รหัสผ่านไม่ตรงกัน','error');eAuth(a,true)}
@@ -1117,7 +1121,7 @@ async function crMine(){const w=$('crw');if(!w)return;w.innerHTML=LOAD2;
  try{const r=await srv('apiCertReqMine',TOKEN);if(!r||!Array.isArray(r.list))throw Error('ระบบหลังบ้านยังไม่รองรับเมนูนี้ กรุณาแจ้งฝ่ายบุคคล');CRL=r.list}catch(e){w.innerHTML=errCard(e);return}crSeen();crDraw()}
 function crSeen(){const m=CRL.filter(r=>r.status!='pending').map(r=>r.handledAt||'').sort().pop()||'';try{localStorage.setItem('crSeen',m)}catch(e){}crEmpBadge(0)}
 function crEmpBadge(n){navBadge('certreq',n);if(!n){BELE=[];bellRender()}}
-async function crEmpCheck(){try{const r=await srv('apiCertReqMine',TOKEN);if(!r||!Array.isArray(r.list))return;let seen='';try{seen=localStorage.getItem('crSeen')||''}catch(e){}const nw=r.list.filter(x=>x.status!='pending'&&x.status!='cancelled'&&(x.handledAt||'')>seen);crEmpBadge(nw.length);BELE=nw;bellRender();if(nw.some(x=>x.status=='done'))toast('<i class="fa-solid fa-file-pdf mr-1"></i>หนังสือรับรองของคุณพร้อมแล้ว ดาวน์โหลดได้ที่เมนูหนังสือรับรอง','ok');else if(nw.length)toast('มีการอัปเดตคำขอหนังสือรับรองของคุณ','ok')}catch(e){}}
+async function crEmpCheck(){try{const bc=BOOT&&BOOT.cr;if(bc)BOOT.cr=null;const r=bc||await srv('apiCertReqMine',TOKEN);if(!r||!Array.isArray(r.list))return;let seen='';try{seen=localStorage.getItem('crSeen')||''}catch(e){}const nw=r.list.filter(x=>x.status!='pending'&&x.status!='cancelled'&&(x.handledAt||'')>seen);crEmpBadge(nw.length);BELE=nw;bellRender();if(nw.some(x=>x.status=='done'))toast('<i class="fa-solid fa-file-pdf mr-1"></i>หนังสือรับรองของคุณพร้อมแล้ว ดาวน์โหลดได้ที่เมนูหนังสือรับรอง','ok');else if(nw.length)toast('มีการอัปเดตคำขอหนังสือรับรองของคุณ','ok')}catch(e){}}
 const CONSL='<div class="text-xs mt-1" style="color:#2E7D32"><i class="fa-solid fa-user-check mr-1"></i>ยินยอมให้เปิดเผยข้อมูลต่อสถาบันการเงิน</div>';
 function crDraw(){const w=$('crw');if(!w)return;const pend=CRL.filter(r=>r.status=='pending').length,e=my(),wk=CRT!='salary',lv=CRT=='left',other=CRPK=='other'||(!!CRF.purpose&&CR_PUR.indexOf(CRF.purpose)<0),last=CRL[0],rest=CRL.slice(1);HCRL=2;
  w.innerHTML=`<div class="seg mb-4" role="tablist" aria-label="ประเภทหนังสือ"><button role="tab" aria-selected="${!wk}" class="${wk?'':'on'}" onclick="crType('salary')"><i class="fa-solid fa-sack-dollar"></i>รับรองเงินเดือน</button><button role="tab" aria-selected="${CRT=='work'}" class="${CRT=='work'?'on':''}" onclick="crType('work')"><i class="fa-solid fa-briefcase"></i>รับรองการทำงาน</button><button role="tab" aria-selected="${lv}" class="${lv?'on':''}" onclick="crType('left')"><i class="fa-solid fa-door-open"></i>กรณีลาออก</button></div>
@@ -1148,7 +1152,7 @@ function crCancel(id){confirmM('ยกเลิกคำขอ','<p class="text-
 
 function crBadge(n){CRN=n;navBadge('reports',n);
  const c=document.querySelector('#rtabs [data-cert]');if(c)c.textContent=n>0?n:'',c&&(c.style.display=n>0?'inline-flex':'none')}
-async function crPoll(first){if(role!='admin'||!TOKEN||(!first&&document.hidden))return;try{const r=await srv('apiCertReqCount',TOKEN);if(!r||r.pending==null)return;
+async function crPoll(first){if(role!='admin'||!TOKEN||(!first&&document.hidden))return;try{const bc=first&&BOOT&&BOOT.crc;if(bc)BOOT.crc=null;const r=bc||await srv('apiCertReqCount',TOKEN);if(!r||r.pending==null)return;
  const prev=CRN;crBadge(r.pending);BELC=Array.isArray(r.items)?r.items:[];bellRender();if(cv=='dashboard')pendCard();if(cv=='inbox')inbox();if(first&&r.pending>0)toast('<i class="fa-solid fa-bell mr-1"></i>มีคำขอหนังสือรับรองรอดำเนินการ '+r.pending+' รายการ','ok');
  else if(prev>=0&&r.last&&r.last!=CRLAST&&r.pending>=prev&&CRLAST)toast('<i class="fa-solid fa-bell mr-1"></i>มีคำขอหนังสือรับรองใหม่ (รอดำเนินการ '+r.pending+' รายการ)','ok');
  CRLAST=r.last;if(CERT&&$('rcert')&&!$('rcert').classList.contains('hidden')&&prev!=r.pending&&!CE)certInit()}catch(e){}}
